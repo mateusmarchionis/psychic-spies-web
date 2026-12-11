@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+	<head>
+		<meta charset="utf-8">
+		<!-- Shell Web do Psychic Spies: cópia do shell padrão do Godot 4.7 com
+		     aviso de retrato, botão de tela cheia e bloqueio de zoom/rolagem. -->
+		<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+		<meta name="mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-capable" content="yes">
+		<meta name="apple-mobile-web-app-status-bar-style" content="black">
+		<meta name="apple-mobile-web-app-title" content="Psychic Spies">
+		<meta name="theme-color" content="#080a0c">
+		<title>Psychic Spies</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #08090c;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+
+/* ---- Psychic Spies: tela inteira, sem zoom por gesto nem rolagem ---- */
+html, body {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+	background-color: #080a0c;
+	-webkit-user-select: none;
+	user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	-webkit-text-size-adjust: 100%;
+}
+
+#canvas {
+	touch-action: none;
+}
+
+/* Aviso "Gire o celular": só em telas de toque em retrato. */
+#ps-rotate {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 30;
+	background: #06090b;
+	color: #d8f1ef;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 22px;
+	font: 600 22px/1.35 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	text-align: center;
+	letter-spacing: 0.04em;
+	touch-action: none;
+}
+
+#ps-rotate b {
+	font-size: 30px;
+	color: #45d6c8;
+	letter-spacing: 0.08em;
+}
+
+#ps-rotate small {
+	color: #8aa7a6;
+	font-size: 16px;
+	font-weight: 500;
+}
+
+#ps-rotate svg {
+	width: 120px;
+	height: 120px;
+	animation: ps-turn 2.2s ease-in-out infinite;
+}
+
+@keyframes ps-turn {
+	0%, 25% { transform: rotate(0deg); }
+	55%, 100% { transform: rotate(-90deg); }
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+	#ps-rotate { display: flex; }
+}
+
+/* Botão de tela cheia: abaixo do botão de pausa do HUD (posição calculada no script). */
+#ps-fs {
+	display: none;
+	position: fixed;
+	z-index: 20;
+	box-sizing: border-box;
+	padding: 0;
+	margin: 0;
+	align-items: center;
+	justify-content: center;
+	background: rgba(5, 14, 17, 0.72);
+	border: 2px solid rgba(69, 214, 200, 0.8);
+	border-radius: 10px;
+	color: #e6f4f3;
+	cursor: pointer;
+	touch-action: manipulation;
+}
+
+#ps-fs svg {
+	width: 46%;
+	height: 46%;
+}
+
+#ps-fs:active {
+	background: rgba(30, 77, 77, 0.95);
+}
+
+/* Dica para iPhone (o Safari do iPhone não tem tela cheia para páginas). */
+#ps-tip {
+	display: none;
+	position: fixed;
+	inset: 0;
+	z-index: 25;
+	background: rgba(0, 3, 4, 0.78);
+	align-items: center;
+	justify-content: center;
+	touch-action: none;
+}
+
+#ps-tip div {
+	max-width: 560px;
+	margin: 0 24px;
+	padding: 22px 26px;
+	background: #071214;
+	border: 2px solid #45d6c8;
+	border-radius: 12px;
+	color: #d8f1ef;
+	font: 500 18px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	text-align: center;
+}
+
+#ps-tip b {
+	color: #45d6c8;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<div id="ps-rotate" role="alert">
+			<svg viewBox="0 0 120 120" aria-hidden="true">
+				<rect x="38" y="14" width="44" height="92" rx="8" fill="none" stroke="#45d6c8" stroke-width="5"/>
+				<circle cx="60" cy="94" r="4" fill="#45d6c8"/>
+			</svg>
+			<b>GIRE O CELULAR</b>
+			<span>Psychic Spies é jogado na horizontal.</span>
+			<small>Desative o bloqueio de rotação, se estiver ligado.</small>
+		</div>
+
+		<button id="ps-fs" type="button" aria-label="Tela cheia" title="Tela cheia">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+				<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+			</svg>
+		</button>
+
+		<div id="ps-tip">
+			<div>
+				No iPhone, o Safari não deixa páginas ficarem em tela cheia.<br><br>
+				Para jogar sem as barras: toque em <b>Compartilhar</b> e depois em
+				<b>Adicionar à Tela de Início</b>. Abra o jogo pelo ícone criado.<br><br>
+				<b>Toque para fechar</b>
+			</div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":153532,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+			window.psGameStarted();
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+		<script>
+// ---- Psychic Spies: tela cheia, paisagem e bloqueio de gestos ----
+(function () {
+	const fsButton = document.getElementById('ps-fs');
+	const tip = document.getElementById('ps-tip');
+	const root = document.documentElement;
+	let started = false;
+
+	const canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+	const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches
+		|| window.matchMedia('(display-mode: fullscreen)').matches
+		|| window.navigator.standalone === true;
+	const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+
+	// Mesma conta do HUD (stretch canvas_items + expand, base 1920x1080):
+	// o botão fica logo abaixo do botão de pausa, no canto superior direito.
+	function placeButton() {
+		const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+		const size = 104 * s;
+		fsButton.style.width = size + 'px';
+		fsButton.style.height = size + 'px';
+		fsButton.style.right = (36 * s) + 'px';
+		fsButton.style.top = (148 * s) + 'px';
+		fsButton.style.borderRadius = Math.max(6, 14 * s) + 'px';
+		fsButton.style.borderWidth = Math.max(1.5, 3 * s) + 'px';
+		const hide = !started || isFullscreen() || isStandalone();
+		fsButton.style.display = hide ? 'none' : 'flex';
+	}
+
+	function lockLandscape() {
+		if (screen.orientation && screen.orientation.lock) {
+			screen.orientation.lock('landscape').catch(() => {});
+		}
+	}
+
+	function enterFullscreen() {
+		if (!canFullscreen) {
+			tip.style.display = 'flex';
+			return;
+		}
+		const req = root.requestFullscreen || root.webkitRequestFullscreen;
+		const result = req.call(root, { navigationUI: 'hide' });
+		if (result && result.then) {
+			result.then(lockLandscape).catch(() => {});
+		} else {
+			lockLandscape();
+		}
+	}
+
+	fsButton.addEventListener('click', (e) => {
+		e.preventDefault();
+		e.stopPropagation();
+		enterFullscreen();
+	});
+	tip.addEventListener('click', () => {
+		tip.style.display = 'none';
+	});
+
+	window.addEventListener('resize', placeButton);
+	window.addEventListener('orientationchange', () => setTimeout(placeButton, 250));
+	document.addEventListener('fullscreenchange', placeButton);
+	document.addEventListener('webkitfullscreenchange', placeButton);
+
+	// Sem zoom por pinça/duplo toque e sem rolagem (principalmente no Safari do iOS).
+	const block = (e) => e.preventDefault();
+	document.addEventListener('gesturestart', block, { passive: false });
+	document.addEventListener('gesturechange', block, { passive: false });
+	document.addEventListener('gestureend', block, { passive: false });
+	document.addEventListener('dblclick', block, { passive: false });
+	document.addEventListener('touchmove', block, { passive: false });
+	document.addEventListener('wheel', (e) => {
+		if (e.ctrlKey) {
+			e.preventDefault();
+		}
+	}, { passive: false });
+
+	window.psGameStarted = function () {
+		started = true;
+		placeButton();
+	};
+	placeButton();
+}());
+		</script>
+	</body>
+</html>
+
